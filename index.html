@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow — Gestión de Tareas</title>
+  <!--
+    Fuentes: Playfair Display (títulos ejecutivos) + Source Sans 3 (cuerpo profesional)
+  -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ══════════════════════════════════════════
+       BARRA SUPERIOR — Encabezado ejecutivo
+  ══════════════════════════════════════════ -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 11l3 3L22 4"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+      </div>
+      <span class="brand-name">TaskFlow</span>
+      <span class="brand-tag">Gestión de Tareas</span>
+    </div>
+
+    <!-- Contadores en tiempo real -->
+    <div class="topbar-stats">
+      <div class="stat-chip">
+        <span class="stat-num" id="statTotal">0</span>
+        <span class="stat-lbl">Total</span>
+      </div>
+      <div class="stat-chip chip-verde">
+        <span class="stat-num" id="statCompletadas">0</span>
+        <span class="stat-lbl">Completadas</span>
+      </div>
+      <div class="stat-chip chip-rojo">
+        <span class="stat-num" id="statPendientes">0</span>
+        <span class="stat-lbl">Pendientes</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <!-- Reloj en tiempo real (setInterval) -->
+      <div class="topbar-reloj" id="reloj">--:--:--</div>
+
+      <!-- Botón de cambio de tema claro/oscuro -->
+      <button class="btn-theme" id="btnTheme" onclick="toggleTheme()" title="Cambiar tema claro/oscuro">
+        <span class="theme-icon-light">☀️</span>
+        <span class="theme-icon-dark">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <!-- ══════════════════════════════════════
+         PANEL IZQUIERDO — Formulario
+    ══════════════════════════════════════ -->
+    <aside class="panel-form">
+
+      <div class="panel-header">
+        <h2 class="panel-titulo">Nueva Tarea</h2>
+        <p class="panel-subtitulo">Complete los campos para registrar una nueva actividad en su lista de trabajo.</p>
+      </div>
+
+      <!--
+        PASO 3: Formulario HTML con evento submit.
+        Cada campo tiene un id para leerlo en JavaScript.
+      -->
+      <form id="formTarea" class="formulario" novalidate>
+
+        <!-- Descripción -->
+        <div class="campo">
+          <label for="inputDescripcion" class="campo-label">Descripción de la tarea *</label>
+          <p class="campo-ayuda">Escriba de forma breve y clara qué actividad necesita realizar. Máximo 120 caracteres.</p>
+          <textarea
+            id="inputDescripcion"
+            class="campo-input textarea"
+            placeholder="Ej: Revisar informe trimestral de ventas..."
+            rows="3"
+            required
+          ></textarea>
+          <!-- Contador de caracteres en tiempo real (keyup) -->
+          <span class="char-counter" id="charCounter">0 / 120</span>
+        </div>
+
+        <!-- Prioridad -->
+        <div class="campo">
+          <label for="selectPrioridad" class="campo-label">Nivel de prioridad</label>
+          <p class="campo-ayuda">Seleccione la urgencia de esta tarea. Esto le ayudará a organizar su lista por importancia.</p>
+          <select id="selectPrioridad" class="campo-input">
+            <option value="baja">Baja — Puede esperar, sin urgencia</option>
+            <option value="media" selected>Media — Atender esta semana</option>
+            <option value="alta">Alta — Requiere atención inmediata</option>
+          </select>
+        </div>
+
+        <!-- Fecha límite -->
+        <div class="campo">
+          <label for="inputFecha" class="campo-label">Fecha límite (opcional)</label>
+          <p class="campo-ayuda">Si esta tarea tiene una fecha de entrega, selecciónela aquí. Se mostrará una cuenta regresiva.</p>
+          <input type="date" id="inputFecha" class="campo-input">
+        </div>
+
+        <!-- Botón submit -->
+        <button type="submit" class="btn-agregar" id="btnAgregar">
+          <span id="btnTexto">＋ Agregar Tarea</span>
+        </button>
+
+      </form>
+
+      <!-- Separador -->
+      <div class="separador"></div>
+
+      <!-- Botones de API / Storage -->
+      <div class="acciones-api">
+        <p class="acciones-titulo">Almacenamiento y Datos Externos</p>
+        <p class="acciones-desc">Use estos controles para importar tareas de ejemplo desde una API, o guardar y recuperar sus tareas del almacenamiento local del navegador.</p>
+
+        <!--
+          PASO 5: Botones para operaciones con API y LocalStorage
+        -->
+        <button class="btn-api" id="btnCargarAPI" onclick="gestorTareas.cargarDesdeAPI()">
+          ↓ Importar desde API
+        </button>
+        <button class="btn-api btn-api-outline" id="btnGuardarStorage" onclick="gestorTareas.guardarEnStorage()">
+          💾 Guardar en navegador
+        </button>
+        <button class="btn-api btn-api-outline" id="btnCargarStorage" onclick="gestorTareas.cargarDesdeStorage()">
+          📂 Recuperar guardadas
+        </button>
+        <button class="btn-api btn-api-danger" onclick="gestorTareas.limpiarTodo()">
+          🗑 Eliminar todas las tareas
+        </button>
+      </div>
+    </aside>
+
+    <!-- ══════════════════════════════════════
+         PANEL DERECHO — Lista de tareas
+    ══════════════════════════════════════ -->
+    <section class="panel-lista">
+
+      <!-- Barra de filtros -->
+      <div class="filtros-bar">
+        <h2 class="panel-titulo">Mis Tareas</h2>
+        <div class="filtros-chips">
+          <button class="filtro-chip activo" data-filtro="todas" onclick="gestorTareas.filtrar('todas', this)">Todas</button>
+          <button class="filtro-chip" data-filtro="pendiente" onclick="gestorTareas.filtrar('pendiente', this)">Pendientes</button>
+          <button class="filtro-chip" data-filtro="completada" onclick="gestorTareas.filtrar('completada', this)">Completadas</button>
+        </div>
+      </div>
+
+      <!-- Notificación flotante (setTimeout) -->
+      <div class="notificacion hidden" id="notificacion">
+        <span id="notificacionTexto"></span>
+      </div>
+
+      <!-- Estado vacío -->
+      <div class="estado-vacio" id="estadoVacio">
+        <div class="vacio-icono">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.35">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14,2 14,8 20,8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10,9 9,9 8,9"/>
+          </svg>
+        </div>
+        <p class="vacio-texto">No hay tareas registradas.<br>Use el formulario de la izquierda para crear la primera.</p>
+      </div>
+
+      <!--
+        PASO 3: Lista que el DOM llenará dinámicamente.
+        JavaScript insertará un <li> por cada tarea.
+      -->
+      <ul class="lista-tareas" id="listaTareas"></ul>
+
+    </section>
+
+  </main>
+
+  <!--
+    Conectamos app.js AL FINAL del body para que
+    el HTML esté completamente cargado antes de que
+    JavaScript intente encontrar los elementos.
+  -->
+  <script src="app.js"></script>
+</body>
+</html>
